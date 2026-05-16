@@ -120,7 +120,6 @@ const ReportCard: React.FC<ReportCardProps> = ({ student, config, id }) => {
         }
         .signature-block .role {
           font-weight: bold;
-          margin-bottom: 60px;
         }
         .signature-block .name {
           font-weight: bold;
