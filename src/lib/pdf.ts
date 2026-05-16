@@ -1,7 +1,7 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
-export async function exportToPDF(elementId: string, filename: string) {
+export async function exportToPDF(elementId: string, filename: string, orientation: 'p' | 'l' = 'p', format: string = 'a4') {
   const element = document.getElementById(elementId);
   if (!element) return;
 
@@ -13,7 +13,7 @@ export async function exportToPDF(elementId: string, filename: string) {
   });
 
   const imgData = canvas.toDataURL('image/jpeg', 0.8);
-  const pdf = new jsPDF('p', 'mm', 'a4');
+  const pdf = new jsPDF(orientation, 'mm', format);
   const imgWidth = 210;
   const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
@@ -21,7 +21,7 @@ export async function exportToPDF(elementId: string, filename: string) {
   pdf.save(`${filename}.pdf`);
 }
 
-export async function generatePDFBlob(elementId: string): Promise<Blob | null> {
+export async function generatePDFBlob(elementId: string, orientation: 'p' | 'l' = 'p', format: string = 'a4'): Promise<Blob | null> {
   const element = document.getElementById(elementId);
   if (!element) return null;
 
@@ -33,7 +33,7 @@ export async function generatePDFBlob(elementId: string): Promise<Blob | null> {
   });
 
   const imgData = canvas.toDataURL('image/jpeg', 0.8);
-  const pdf = new jsPDF('p', 'mm', 'a4');
+  const pdf = new jsPDF(orientation, 'mm', format);
   const imgWidth = 210;
   const imgHeight = (canvas.height * imgWidth) / canvas.width;
 

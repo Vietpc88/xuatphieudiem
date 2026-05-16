@@ -11,6 +11,7 @@ interface ReportCardProps {
     diaPhuong: string;
     ngayKy: string;
     gvcn: string;
+    signatureImg?: string | null;
   };
   id?: string;
 }
@@ -134,7 +135,7 @@ const ReportCard: React.FC<ReportCardProps> = ({ student, config, id }) => {
       <div className="header">
         <div className="header-left">
           <p>{config.coQuanChuQuan}</p>
-          <p>{config.truong}</p>
+          <p style={{ fontWeight: 'bold' }}>{config.truong}</p>
           <div className="line"></div>
         </div>
         <div className="header-right">
@@ -198,6 +199,11 @@ const ReportCard: React.FC<ReportCardProps> = ({ student, config, id }) => {
           <div className="signature-block">
             <div className="date">{config.diaPhuong}, ngày {config.ngayKy}</div>
             <div className="role">GVCN</div>
+            {config.signatureImg ? (
+              <img src={config.signatureImg} alt="Chữ ký" style={{ height: '50px', objectFit: 'contain', margin: '5px 0' }} />
+            ) : (
+              <div style={{ height: '60px' }}></div>
+            )}
             <div className="name">{config.gvcn}</div>
           </div>
         </div>

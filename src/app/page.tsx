@@ -6,8 +6,10 @@ import { Upload, FileText, Settings, Download, Users, CheckCircle2, ChevronRight
 import { parseExcel, StudentData } from '@/lib/excel';
 import { exportToPDF } from '@/lib/pdf';
 import ReportCard from '@/components/ReportCard';
+import InvitationCard from '@/components/InvitationCard';
 
 export default function Home() {
+  const [activeTab, setActiveTab] = useState<'report' | 'invitation'>('report');
   const [students, setStudents] = useState<StudentData[]>([]);
   const [loading, setLoading] = useState(false);
   const [config, setConfig] = useState({
@@ -17,10 +19,24 @@ export default function Home() {
     lop: "6A7",
     diaPhuong: "Phường Bình Định",
     ngayKy: "18 tháng 5 năm 2024",
-    gvcn: "Thái Thị Kim Hương"
+    gvcn: "Thái Thị Kim Hương",
+    thoiGianHop: "7 giờ 00 phút, ngày 21 tháng 9 năm 2025",
+    phongHop: "Phòng 10",
+    lyDoHop: "Để họp cha mẹ học sinh đầu năm học 2025-2026.",
+    signatureImg: null as string | null
   });
   const [selectedStudent, setSelectedStudent] = useState<StudentData | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setConfig({ ...config, signatureImg: event.target?.result as string });
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -45,11 +61,16 @@ export default function Home() {
     try {
       const { default: html2canvas } = await import('html2canvas');
       const { default: jsPDF } = await import('jspdf');
-      const pdf = new jsPDF('p', 'mm', 'a4');
+      
+      // Always use A4 portrait. For report: 1 per page. For invitation: 2 per page (top and bottom).
+      const orientation = 'p';
+      const format = 'a4';
+      const pdf = new jsPDF(orientation, 'mm', format);
       
       for (let i = 0; i < students.length; i++) {
         const student = students[i];
-        const element = document.getElementById(`report-card-hidden-${student.maHocSinh}`);
+        const elementId = activeTab === 'report' ? `report-card-hidden-${student.maHocSinh}` : `invitation-card-hidden-${student.maHocSinh}`;
+        const element = document.getElementById(elementId);
         if (!element) continue;
 
         const canvas = await html2canvas(element, {
@@ -63,13 +84,21 @@ export default function Home() {
         const imgWidth = 210;
         const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-        if (i > 0) {
-          pdf.addPage();
+        if (activeTab === 'report') {
+          if (i > 0) pdf.addPage();
+          pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
+        } else {
+          // Invitation: 2 per page
+          const isEven = i % 2 === 0;
+          if (i > 0 && isEven) pdf.addPage();
+          
+          const yOffset = isEven ? 0 : 148.5; // Top half: 0, Bottom half: 148.5
+          pdf.addImage(imgData, 'JPEG', 0, yOffset, imgWidth, 148.5, undefined, 'FAST');
         }
-        pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight, undefined, 'FAST');
       }
       
-      pdf.save(`TatCaPhieuDiem_${config.lop}.pdf`);
+      const fileName = activeTab === 'report' ? `TatCaPhieuDiem_${config.lop}.pdf` : `TatCaGiayMoi_${config.lop}.pdf`;
+      pdf.save(fileName);
     } catch (error) {
       console.error("Lỗi xuất PDF:", error);
       alert("Có lỗi xảy ra khi xuất PDF.");
@@ -105,6 +134,19 @@ export default function Home() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem' }}>
               <Settings size={20} color="#3b82f6" />
               <h2 style={{ fontSize: '1.2rem' }}>Cấu hình</h2>
+            </div>
+
+            <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
+              <button 
+                onClick={() => setActiveTab('report')}
+                className={activeTab === 'report' ? 'btn-primary' : 'btn-secondary'}
+                style={{ flex: 1, padding: '0.5rem', borderRadius: '8px' }}
+              >Phiếu Điểm</button>
+              <button 
+                onClick={() => setActiveTab('invitation')}
+                className={activeTab === 'invitation' ? 'btn-primary' : 'btn-secondary'}
+                style={{ flex: 1, padding: '0.5rem', borderRadius: '8px' }}
+              >Giấy Mời</button>
             </div>
             
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -157,6 +199,40 @@ export default function Home() {
                   onChange={e => setConfig({...config, gvcn: e.target.value})}
                 />
               </div>
+              <div className="input-group" style={{ gridColumn: '1 / -1', marginBottom: 0 }}>
+                <label>Ảnh chữ ký GVCN (Tùy chọn)</label>
+                <input 
+                  type="file" 
+                  accept="image/*"
+                  onChange={handleSignatureUpload}
+                  style={{ background: 'white', padding: '0.4rem', border: '1px solid var(--border)', borderRadius: '8px' }}
+                />
+              </div>
+              {activeTab === 'invitation' && (
+                <>
+                  <div className="input-group" style={{ gridColumn: '1 / -1', marginBottom: 0 }}>
+                    <label>Thời gian họp</label>
+                    <input 
+                      value={config.thoiGianHop} 
+                      onChange={e => setConfig({...config, thoiGianHop: e.target.value})}
+                    />
+                  </div>
+                  <div className="input-group" style={{ marginBottom: 0 }}>
+                    <label>Phòng họp</label>
+                    <input 
+                      value={config.phongHop} 
+                      onChange={e => setConfig({...config, phongHop: e.target.value})}
+                    />
+                  </div>
+                  <div className="input-group" style={{ gridColumn: '1 / -1', marginBottom: 0 }}>
+                    <label>Lý do họp</label>
+                    <input 
+                      value={config.lyDoHop} 
+                      onChange={e => setConfig({...config, lyDoHop: e.target.value})}
+                    />
+                  </div>
+                </>
+              )}
             </div>
           </motion.div>
 
@@ -275,11 +351,16 @@ export default function Home() {
               }}
             >
               <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--glass-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontSize: '1.5rem' }}>Xem trước phiếu điểm</h3>
+                <h3 style={{ fontSize: '1.5rem' }}>Xem trước {activeTab === 'report' ? 'Phiếu Điểm' : 'Giấy Mời'}</h3>
                 <div style={{ display: 'flex', gap: '1rem' }}>
                   <button 
                     className="btn-primary" 
-                    onClick={() => exportToPDF(`report-card-${selectedStudent.maHocSinh}`, `PhieuDiem_${selectedStudent.hoTen.replace(/\s+/g, '_')}`)}
+                    onClick={() => exportToPDF(
+                      activeTab === 'report' ? `report-card-${selectedStudent.maHocSinh}` : `invitation-card-${selectedStudent.maHocSinh}`, 
+                      activeTab === 'report' ? `PhieuDiem_${selectedStudent.hoTen.replace(/\s+/g, '_')}` : `GiayMoi_${selectedStudent.hoTen.replace(/\s+/g, '_')}`,
+                      activeTab === 'report' ? 'p' : 'l',
+                      activeTab === 'report' ? 'a4' : 'a5'
+                    )}
                   >
                     <Download size={18} /> Tải PDF
                   </button>
@@ -292,8 +373,11 @@ export default function Home() {
                 </div>
               </div>
               
-              <div style={{ overflowY: 'auto', padding: '2rem', background: '#f1f5f9' }}>
-                <ReportCard student={selectedStudent} config={config} />
+              <div style={{ overflowY: 'auto', padding: '2rem', background: '#f1f5f9', display: 'flex', justifyContent: 'center' }}>
+                {activeTab === 'report' 
+                  ? <ReportCard student={selectedStudent} config={config} />
+                  : <InvitationCard student={selectedStudent} config={config} />
+                }
               </div>
             </motion.div>
           </motion.div>
@@ -303,12 +387,21 @@ export default function Home() {
       {/* Hidden container for PDF export all */}
       <div style={{ position: 'absolute', top: '-9999px', left: '-9999px' }}>
         {students.map(student => (
-          <ReportCard 
-            key={`hidden-${student.maHocSinh}`} 
-            id={`report-card-hidden-${student.maHocSinh}`} 
-            student={student} 
-            config={config} 
-          />
+          <div key={`hidden-${student.maHocSinh}`}>
+            {activeTab === 'report' ? (
+              <ReportCard 
+                id={`report-card-hidden-${student.maHocSinh}`} 
+                student={student} 
+                config={config} 
+              />
+            ) : (
+              <InvitationCard 
+                id={`invitation-card-hidden-${student.maHocSinh}`} 
+                student={student} 
+                config={config} 
+              />
+            )}
+          </div>
         ))}
       </div>
 
